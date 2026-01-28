@@ -1,0 +1,213 @@
+
+import React, { useState } from 'react';
+import { 
+  LayoutDashboard, 
+  Users, 
+  ShieldCheck, 
+  FileText, 
+  BarChart3, 
+  Settings, 
+  Search, 
+  Bell, 
+  ChevronDown,
+  Menu,
+  X,
+  LogOut,
+  User
+} from 'lucide-react';
+import { View, AuthUser } from './types';
+import { mockClients } from './mockData';
+import DashboardHome from './views/DashboardHome';
+import ClientsList from './views/ClientsList';
+import ClientDetail from './views/ClientDetail';
+import Login from './views/Login';
+import Register from './views/Register';
+
+const App: React.FC = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentView, setCurrentView] = useState<View>(View.Login);
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  const navigation = [
+    { id: View.Dashboard, label: 'Dashboard', icon: LayoutDashboard },
+    { id: View.Clients, label: 'Clients', icon: Users },
+    { id: View.Verifications, label: 'Verifications', icon: ShieldCheck },
+    { id: View.Documents, label: 'Documents', icon: FileText },
+    { id: View.Reports, label: 'Reports', icon: BarChart3 },
+    { id: View.Settings, label: 'Settings', icon: Settings },
+  ];
+
+  const handleLogin = () => {
+    setIsAuthenticated(true);
+    setUser({
+      name: 'Marcus Vane',
+      email: 'm.vane@travel-agency.com',
+      role: 'Admin',
+      avatar: 'https://picsum.photos/seed/admin/40/40'
+    });
+    setCurrentView(View.Dashboard);
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    setUser(null);
+    setCurrentView(View.Login);
+  };
+
+  const handleViewClient = (id: string) => {
+    setSelectedClientId(id);
+    setCurrentView(View.ClientDetail);
+  };
+
+  const selectedClient = mockClients.find(c => c.id === selectedClientId);
+
+  const renderView = () => {
+    if (!isAuthenticated) {
+      if (currentView === View.Register) {
+        return <Register onRegister={handleLogin} onNavigate={setCurrentView} />;
+      }
+      return <Login onLogin={handleLogin} onNavigate={setCurrentView} />;
+    }
+
+    switch (currentView) {
+      case View.Dashboard:
+        return <DashboardHome />;
+      case View.Clients:
+        return <ClientsList onViewClient={handleViewClient} />;
+      case View.ClientDetail:
+        return selectedClient ? (
+          <ClientDetail client={selectedClient} onBack={() => setCurrentView(View.Clients)} />
+        ) : <ClientsList onViewClient={handleViewClient} />;
+      default:
+        return (
+          <div className="flex flex-col items-center justify-center h-full text-slate-400 py-20">
+            <BarChart3 className="w-16 h-16 opacity-20 mb-4" />
+            <h2 className="text-xl font-semibold">Under Construction</h2>
+            <p className="text-sm">This module is part of the next release.</p>
+          </div>
+        );
+    }
+  };
+
+  if (!isAuthenticated) {
+    return renderView();
+  }
+
+  return (
+    <div className="min-h-screen flex bg-[#F9FAFB] text-slate-900">
+      
+      {/* Sidebar */}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 transition-transform duration-300 transform lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} border-r border-slate-800`}>
+        <div className="flex flex-col h-full">
+          {/* Logo */}
+          <div className="p-6 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30">
+                <ShieldCheck className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xl font-bold text-white tracking-tight">VerifAI</span>
+            </div>
+            <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-white">
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+
+          {/* Navigation */}
+          <nav className="flex-1 px-4 py-4 space-y-1">
+            {navigation.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => {
+                  setCurrentView(item.id);
+                  if (window.innerWidth < 1024) setIsSidebarOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                  currentView === item.id 
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                }`}
+              >
+                <item.icon className="w-5 h-5" />
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          {/* User Bottom Section */}
+          <div className="p-4 border-t border-slate-800">
+            <div className="bg-slate-800/50 rounded-xl p-3 flex items-center gap-3">
+              <img src={user?.avatar} alt="" className="w-9 h-9 rounded-full bg-slate-700 object-cover" />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-white truncate">{user?.name}</p>
+                <p className="text-[10px] text-slate-400 truncate">{user?.role}</p>
+              </div>
+              <button 
+                onClick={handleLogout}
+                className="text-slate-500 hover:text-rose-400 transition-colors"
+                title="Sign out"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Overlay */}
+      {isSidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 lg:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        ></div>
+      )}
+
+      {/* Main Content Area */}
+      <main className={`flex-1 transition-all duration-300 lg:ml-64`}>
+        {/* Top Navbar */}
+        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200">
+          <div className="px-4 lg:px-8 h-16 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 text-slate-500">
+                <Menu className="w-6 h-6" />
+              </button>
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg group focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
+                <Search className="w-4 h-4 text-slate-400" />
+                <input 
+                  type="text" 
+                  placeholder="Global search..." 
+                  className="bg-transparent border-none outline-none text-xs w-64 placeholder:text-slate-400"
+                />
+                <span className="text-[10px] font-bold text-slate-300 bg-white border border-slate-100 px-1 py-0.5 rounded">⌘K</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <button className="relative p-2 text-slate-500 hover:bg-slate-50 rounded-full transition-colors">
+                <Bell className="w-5 h-5" />
+                <span className="absolute top-2 right-2.5 w-2 h-2 bg-rose-500 border-2 border-white rounded-full"></span>
+              </button>
+              <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
+              <button className="flex items-center gap-2 pl-2 group">
+                <div className="text-right hidden sm:block">
+                  <p className="text-xs font-bold text-slate-900">{user?.name}</p>
+                  <p className="text-[10px] text-slate-500">{user?.role}</p>
+                </div>
+                <img src={user?.avatar} alt="" className="w-8 h-8 rounded-lg bg-slate-100 ring-2 ring-transparent group-hover:ring-blue-100 transition-all" />
+                <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* View Content */}
+        <div className="p-4 lg:p-8 max-w-7xl mx-auto min-h-[calc(100vh-64px)]">
+          {renderView()}
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default App;
