@@ -1,16 +1,40 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowLeft, CheckCircle, XCircle, MessageSquare, Maximize2, FileText, Calendar, HardDrive } from 'lucide-react';
 import { Client } from '../types';
+import { ClientService } from '../src/services/client.service';
 import StatusBadge from '../components/StatusBadge';
 
+
 interface ClientDetailProps {
-  client: Client;
+  clientId: string;
   onBack: () => void;
 }
 
-const ClientDetail: React.FC<ClientDetailProps> = ({ client, onBack }) => {
+const ClientDetail: React.FC<ClientDetailProps> = ({ clientId, onBack }) => {
+  const [client, setClient] = useState<Client | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState('');
+
+  useEffect(() => {
+    setLoading(true);
+    setError(null);
+    ClientService.get(clientId)
+      .then(setClient)
+      .catch(e => setError(e?.response?.data?.error || 'Erreur lors du chargement du client'))
+      .finally(() => setLoading(false));
+  }, [clientId]);
+
+  if (loading) {
+    return <div className="text-center text-blue-600 font-semibold">Loading client details...</div>;
+  }
+  if (error) {
+    return <div className="text-center text-rose-600 font-semibold">{error}</div>;
+  }
+  if (!client) {
+    return <div className="text-center text-slate-500">Client not found.</div>;
+  }
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
@@ -28,15 +52,61 @@ const ClientDetail: React.FC<ClientDetailProps> = ({ client, onBack }) => {
         <div className="lg:col-span-4 space-y-6">
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 text-center">
             <div className="relative inline-block">
-              <img src={client.avatar} alt="" className="w-24 h-24 rounded-full mx-auto border-4 border-slate-50 shadow-sm object-cover" />
+              {client.profilePicturePath ? (
+                <img src={client.profilePicturePath} alt="Profile" className="w-24 h-24 rounded-full mx-auto border-4 border-slate-50 shadow-sm object-cover" />
+              ) : (
+                <img src={client.avatar} alt="" className="w-24 h-24 rounded-full mx-auto border-4 border-slate-50 shadow-sm object-cover" />
+              )}
               <div className="absolute bottom-0 right-0">
                 <StatusBadge status={client.status} />
               </div>
             </div>
             <h2 className="text-xl font-bold text-slate-900 mt-4">{client.name}</h2>
             <p className="text-sm font-mono text-slate-500 mt-1">{client.referenceNumber}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-left">
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">First Name</label>
+                <p className="text-xs text-slate-700 font-medium">{client.firstName || '-'}</p>
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Last Name</label>
+                <p className="text-xs text-slate-700 font-medium">{client.lastName || '-'}</p>
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Phone</label>
+                <p className="text-xs text-slate-700 font-medium">{client.phone || '-'}</p>
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Email</label>
+                <p className="text-xs text-slate-700 font-medium">{client.email}</p>
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Address</label>
+                <p className="text-xs text-slate-700 font-medium">{client.address || '-'}</p>
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Created At</label>
+                <p className="text-xs text-slate-700 font-medium">{client.createdAt || client.createdDate || '-'}</p>
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Identity Proofs</label>
+                {client.identityProofs && client.identityProofs.length > 0 ? (
+                  <ul className="list-disc pl-4">
+                    {client.identityProofs.map((proof: any, idx: number) => (
+                      <li key={idx}>{typeof proof === 'string' ? proof : JSON.stringify(proof)}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="text-xs text-slate-400">-</span>
+                )}
+              </div>
+            </div>
             
             <div className="mt-8 space-y-4 text-left">
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">First Name</label>
+                <p className="text-sm text-slate-700 font-medium">{client.firstName}</p>
+              </div>
               <div>
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Email Address</label>
                 <p className="text-sm text-slate-700 font-medium">{client.email}</p>

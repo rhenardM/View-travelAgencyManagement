@@ -16,7 +16,8 @@ import {
   User
 } from 'lucide-react';
 import { View, AuthUser } from './types';
-import { mockClients } from './mockData';
+import { UserService } from './src/services/user.service';
+// import { mockClients } from './mockData';
 import DashboardHome from './views/DashboardHome';
 import ClientsList from './views/ClientsList';
 import ClientDetail from './views/ClientDetail';
@@ -39,14 +40,18 @@ const App: React.FC = () => {
     { id: View.Settings, label: 'Settings', icon: Settings },
   ];
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     setIsAuthenticated(true);
-    setUser({
-      name: 'Marcus Vane',
-      email: 'm.vane@travel-agency.com',
-      role: 'Admin',
-      avatar: 'https://picsum.photos/seed/admin/40/40'
-    });
+    try {
+      const userData = await UserService.me();
+      setUser({
+        ...userData,
+        name: userData.firstName || userData.lastName ? `${userData.firstName || ''} ${userData.lastName || ''}`.trim() : userData.email,
+        role: Array.isArray(userData.roles) ? userData.roles[0] : userData.role,
+      });
+    } catch (e) {
+      setUser(null);
+    }
     setCurrentView(View.Dashboard);
   };
 
@@ -61,7 +66,7 @@ const App: React.FC = () => {
     setCurrentView(View.ClientDetail);
   };
 
-  const selectedClient = mockClients.find(c => c.id === selectedClientId);
+
 
   const renderView = () => {
     if (!isAuthenticated) {
@@ -77,8 +82,8 @@ const App: React.FC = () => {
       case View.Clients:
         return <ClientsList onViewClient={handleViewClient} />;
       case View.ClientDetail:
-        return selectedClient ? (
-          <ClientDetail client={selectedClient} onBack={() => setCurrentView(View.Clients)} />
+        return selectedClientId ? (
+          <ClientDetail clientId={selectedClientId} onBack={() => setCurrentView(View.Clients)} />
         ) : <ClientsList onViewClient={handleViewClient} />;
       default:
         return (

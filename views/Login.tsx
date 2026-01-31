@@ -1,7 +1,9 @@
 
+
 import React, { useState } from 'react';
 import { ShieldCheck, Lock, Mail, ArrowRight } from 'lucide-react';
 import { View } from '../types';
+import { useAuth } from '../src/hooks/useAuth';
 
 interface LoginProps {
   onLogin: () => void;
@@ -9,13 +11,18 @@ interface LoginProps {
 }
 
 const Login: React.FC<LoginProps> = ({ onLogin, onNavigate }) => {
+
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const { login, loading, error } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate auth logic
-    onLogin();
+    const success = await login(identifier, password);
+    if (success) {
+      onLogin();
+    }
+    // Sinon, l'erreur est gérée par le hook
   };
 
   return (
@@ -33,6 +40,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, onNavigate }) => {
           <p className="text-slate-500 text-sm mt-2">Sign in to manage your travel clients</p>
         </div>
 
+
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/50 p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -46,6 +54,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, onNavigate }) => {
                   placeholder="agent@agency.com"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
+                  disabled={loading}
                 />
               </div>
             </div>
@@ -61,9 +70,16 @@ const Login: React.FC<LoginProps> = ({ onLogin, onNavigate }) => {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={loading}
                 />
               </div>
             </div>
+
+            {error && (
+              <div className="text-xs text-rose-600 font-semibold bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">
+                {error}
+              </div>
+            )}
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer group">
@@ -75,10 +91,10 @@ const Login: React.FC<LoginProps> = ({ onLogin, onNavigate }) => {
 
             <button 
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-2 group"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-2 group disabled:opacity-60"
+              disabled={loading}
             >
-              Sign In
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              {loading ? 'Connexion...' : (<><span>Sign In</span><ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></>)}
             </button>
           </form>
 
@@ -96,7 +112,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, onNavigate }) => {
         </div>
 
         <p className="text-center mt-8 text-xs text-slate-400">
-          &copy; 2024 VerifAI Travel Systems. All rights reserved. <br/>
+          &copy; 2026 VerifAI Travel Systems. All rights reserved. <br/>
           Secure Internal Access Only.
         </p>
       </div>
