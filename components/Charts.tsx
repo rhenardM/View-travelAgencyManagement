@@ -6,10 +6,10 @@ import {
 } from 'recharts';
 import { chartData, distributionData } from '../mockData';
 
-export const GrowthChart: React.FC = () => (
+export const GrowthChart: React.FC<{ data: { name: string; value: number }[] }> = ({ data }) => (
   <div className="h-[300px] w-full mt-4">
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={chartData}>
+      <LineChart data={data}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
         <XAxis 
           dataKey="name" 

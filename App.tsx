@@ -47,7 +47,7 @@ const App: React.FC = () => {
       setUser({
         ...userData,
         name: userData.firstName || userData.lastName ? `${userData.firstName || ''} ${userData.lastName || ''}`.trim() : userData.email,
-        role: Array.isArray(userData.roles) ? userData.roles[0] : userData.role,
+        role: userData.role,
       });
     } catch (e) {
       setUser(null);

@@ -2,16 +2,48 @@
 import React from 'react';
 import { Users, ShieldCheck, Clock, FileWarning, ArrowUpRight } from 'lucide-react';
 import { GrowthChart, DistributionDonut } from '../components/Charts';
-import { mockActivities } from '../mockData';
+import { AdminService } from '../src/services/admin.service';
+import { useEffect, useState } from 'react';
+import { ActivityService, Activity } from '../src/services/activity.service';
 import StatusBadge from '../components/StatusBadge';
 
 const DashboardHome: React.FC = () => {
-  const stats = [
-    { label: 'Total Clients', value: '1,284', icon: Users, color: 'text-blue-600', bg: 'bg-blue-50', change: '+12.5%' },
-    { label: 'Verified Clients', value: '842', icon: ShieldCheck, color: 'text-emerald-600', bg: 'bg-emerald-50', change: '+8.2%' },
-    { label: 'Pending Verifications', value: '154', icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', change: '-3.1%' },
-    { label: 'Rejected Documents', value: '28', icon: FileWarning, color: 'text-rose-600', bg: 'bg-rose-50', change: '+1.4%' },
-  ];
+  const [totalClients, setTotalClients] = useState<number>(0);
+  const [clientsGrowth, setClientsGrowth] = useState<{ month: string; total: number }[]>([]);
+  const [recentClients, setRecentClients] = useState<any[]>([]);
+  const [totalUsers, setTotalUsers] = useState<number>(0);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setStatsLoading(true);
+    Promise.all([
+      AdminService.getTotalClients(),
+      AdminService.getClientsGrowth(),
+      AdminService.getRecentClients(5),
+      AdminService.getTotalUsers()
+    ])
+      .then(([total, growth, recent, users]) => {
+        setTotalClients(total);
+        setClientsGrowth(growth);
+        setRecentClients(recent);
+        setTotalUsers(users);
+      })
+      .catch(() => setStatsError('Could not load dashboard stats'))
+      .finally(() => setStatsLoading(false));
+  }, []);
+
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLoading(true);
+    ActivityService.list()
+      .then(setActivities)
+      .catch(() => setError('Could not load activities'))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -22,23 +54,51 @@ const DashboardHome: React.FC = () => {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, i) => (
-          <div key={i} className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex justify-between items-start">
-              <div className={`p-2 rounded-lg ${stat.bg}`}>
-                <stat.icon className={`w-5 h-5 ${stat.color}`} />
-              </div>
-              <span className={`text-xs font-semibold ${stat.change.startsWith('+') ? 'text-emerald-600' : 'text-rose-600'} flex items-center`}>
-                {stat.change}
-                <ArrowUpRight className="w-3 h-3 ml-0.5" />
-              </span>
-            </div>
-            <div className="mt-4">
-              <p className="text-sm font-medium text-slate-500">{stat.label}</p>
-              <h3 className="text-2xl font-bold text-slate-900 mt-1">{stat.value}</h3>
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+          <div className="flex justify-between items-start">
+            <div className="p-2 rounded-lg bg-blue-50">
+              <Users className="w-5 h-5 text-blue-600" />
             </div>
           </div>
-        ))}
+          <div className="mt-4">
+            <p className="text-sm font-medium text-slate-500">Total Clients</p>
+            <h3 className="text-2xl font-bold text-slate-900 mt-1">{statsLoading ? '...' : totalClients}</h3>
+          </div>
+        </div>
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+          <div className="flex justify-between items-start">
+            <div className="p-2 rounded-lg bg-green-50">
+              <Users className="w-5 h-5 text-green-600" />
+            </div>
+          </div>
+          <div className="mt-4">
+            <p className="text-sm font-medium text-slate-500">Total Users</p>
+            <h3 className="text-2xl font-bold text-slate-900 mt-1">{statsLoading ? '...' : totalUsers}</h3>
+          </div>
+        </div>
+                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+          <div className="flex justify-between items-start">
+            <div className="p-2 rounded-lg bg-green-50">
+              <Users className="w-5 h-5 text-green-600" />
+            </div>
+          </div>
+          <div className="mt-4">
+            <p className="text-sm font-medium text-slate-500">Total </p>
+            <h3 className="text-2xl font-bold text-slate-900 mt-1">0</h3>
+          </div>
+        </div>
+                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+          <div className="flex justify-between items-start">
+            <div className="p-2 rounded-lg bg-green-50">
+              <Users className="w-5 h-5 text-green-600" />
+            </div>
+          </div>
+          <div className="mt-4">
+            <p className="text-sm font-medium text-slate-500">Total </p>
+            <h3 className="text-2xl font-bold text-slate-900 mt-1">0</h3>
+          </div>
+        </div>
+        {/* Les autres stats peuvent être ajoutées ici si besoin */}
       </div>
 
       {/* Charts Row */}
@@ -46,12 +106,15 @@ const DashboardHome: React.FC = () => {
         <div className="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <h3 className="font-semibold text-slate-900">Clients Growth</h3>
-            <select className="text-xs font-medium text-slate-500 bg-slate-50 border-none rounded-md px-2 py-1 outline-none">
-              <option>Last 7 months</option>
-              <option>Last year</option>
-            </select>
           </div>
-          <GrowthChart />
+          <div className="h-[300px] w-full mt-4">
+            {/* Chart dynamique */}
+            {statsLoading ? (
+              <div className="text-blue-600 text-sm">Loading chart...</div>
+            ) : (
+              <GrowthChart data={clientsGrowth.map(g => ({ name: g.month, value: g.total }))} />
+            )}
+          </div>
         </div>
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
           <h3 className="font-semibold text-slate-900 mb-4">Verification Status</h3>
@@ -67,7 +130,9 @@ const DashboardHome: React.FC = () => {
             <button className="text-xs font-semibold text-blue-600 hover:text-blue-700">View All</button>
           </div>
           <div className="space-y-4">
-            {mockActivities.map((activity) => (
+            {loading && <div className="text-blue-600 text-sm">Loading activities...</div>}
+            {error && <div className="text-rose-600 text-sm">{error}</div>}
+            {activities.map((activity) => (
               <div key={activity.id} className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-lg transition-colors border border-transparent hover:border-slate-100">
                 <div className="flex items-center gap-4">
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold ${
