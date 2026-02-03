@@ -32,8 +32,16 @@ export const ClientService = {
 	async create(payload: ClientCreatePayload): Promise<Client> {
 		const formData = new FormData();
 		Object.entries(payload).forEach(([key, value]) => {
+			// Ne pas ajouter les fichiers null ou undefined
 			if (value !== undefined && value !== null) {
-				formData.append(key, value as any);
+				// Pour les fichiers, vérifier que c'est bien un File
+				if (key === 'profilePicture' || key === 'identityFile') {
+					if (value instanceof File) {
+						formData.append(key, value);
+					}
+				} else {
+					formData.append(key, value as any);
+				}
 			}
 		});
 		const { data } = await api.post('/clients/', formData, {
@@ -46,8 +54,16 @@ export const ClientService = {
 	async update(id: string | number, payload: ClientUpdatePayload): Promise<Client> {
 		const formData = new FormData();
 		Object.entries(payload).forEach(([key, value]) => {
+			// Ne pas ajouter les fichiers null ou undefined
 			if (value !== undefined && value !== null) {
-				formData.append(key, value as any);
+				// Pour les fichiers, vérifier que c'est bien un File
+				if (key === 'profilePicture' || key === 'identityFile') {
+					if (value instanceof File) {
+						formData.append(key, value);
+					}
+				} else {
+					formData.append(key, value as any);
+				}
 			}
 		});
 		const { data } = await api.put(`/clients/${id}`, formData, {

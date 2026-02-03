@@ -6,7 +6,7 @@ interface AddClientFormProps {
   onCancel: () => void;
 }
 
-const initialState: ClientCreatePayload = {
+const initialState = {
   name: '',
   firstName: '',
   lastName: '',
@@ -14,30 +14,49 @@ const initialState: ClientCreatePayload = {
   email: '',
   adresse: '',
   identityType: '',
-  profilePicture: null,
-  identityFile: null as any,
 };
 
 const AddClientForm: React.FC<AddClientFormProps> = ({ onSuccess, onCancel }) => {
-  const [form, setForm] = useState<ClientCreatePayload>(initialState);
+  const [form, setForm] = useState(initialState);
+  const [profilePicture, setProfilePicture] = useState<File | null>(null);
+  const [identityFile, setIdentityFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value, files } = e.target as any;
-    if (files) {
-      setForm((prev) => ({ ...prev, [name]: files[0] }));
-    } else {
-      setForm((prev) => ({ ...prev, [name]: value }));
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, files } = e.target;
+    if (files && files[0]) {
+      if (name === 'profilePicture') {
+        setProfilePicture(files[0]);
+      } else if (name === 'identityFile') {
+        setIdentityFile(files[0]);
+      }
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Vérifier que le fichier d'identité est sélectionné
+    if (!identityFile) {
+      setError('Identity file is required');
+      return;
+    }
+    
     setLoading(true);
     setError(null);
     try {
-      await ClientService.create(form);
+      const payload: ClientCreatePayload = {
+        ...form,
+        profilePicture: profilePicture,
+        identityFile: identityFile,
+      };
+      await ClientService.create(payload);
       onSuccess();
     } catch (e: any) {
       setError(e?.response?.data?.error || 'Erreur lors de la création du client');
@@ -50,48 +69,56 @@ const AddClientForm: React.FC<AddClientFormProps> = ({ onSuccess, onCancel }) =>
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
       <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-xl p-8 w-full max-w-2xl space-y-6 relative">
         <button type="button" onClick={onCancel} className="absolute top-4 right-4 text-slate-400 hover:text-slate-900">✕</button>
-        <h2 className="text-xl font-bold text-slate-900 mb-4">Add New Client</h2>
+        <h2 className="text-xl font-bold text-slate-900 mb-4">Ajouter un nouveau client</h2>
         {error && <div className="text-xs text-rose-600 font-semibold bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">{error}</div>}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">Name</label>
+            <label className="block text-xs font-bold text-slate-400 mb-1">Nom *</label>
             <input name="name" value={form.name} onChange={handleChange} required className="w-full px-3 py-2 border rounded-lg" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">First Name</label>
+            <label className="block text-xs font-bold text-slate-400 mb-1">Prénom</label>
             <input name="firstName" value={form.firstName} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">Last Name</label>
+            <label className="block text-xs font-bold text-slate-400 mb-1">Nom de famille</label>
             <input name="lastName" value={form.lastName} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">Phone</label>
+            <label className="block text-xs font-bold text-slate-400 mb-1">Téléphone</label>
             <input name="phone" value={form.phone} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">Email</label>
-            <input name="email" value={form.email} onChange={handleChange} required className="w-full px-3 py-2 border rounded-lg" />
+            <label className="block text-xs font-bold text-slate-400 mb-1">Email *</label>
+            <input name="email" type="email" value={form.email} onChange={handleChange} required className="w-full px-3 py-2 border rounded-lg" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">Address</label>
+            <label className="block text-xs font-bold text-slate-400 mb-1">Adresse</label>
             <input name="adresse" value={form.adresse} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">Identity Type</label>
-            <input name="identityType" value={form.identityType} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" />
+            <label className="block text-xs font-bold text-slate-400 mb-1">Type d'identité *</label>
+            <select name="identityType" value={form.identityType} onChange={handleChange} required className="w-full px-3 py-2 border rounded-lg bg-white">
+              <option value="">Sélectionner un type...</option>
+              <option value="passport">Passeport</option>
+              <option value="id_card">Carte d'identité</option>
+              <option value="driver_license">Permis de conduire</option>
+              <option value="residence_permit">Titre de séjour</option>
+            </select>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">Profile Picture</label>
-            <input name="profilePicture" type="file" accept="image/*" onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" />
+            <label className="block text-xs font-bold text-slate-400 mb-1">Photo de profil (Optionnel)</label>
+            <input name="profilePicture" type="file" accept="image/*" onChange={handleFileChange} className="w-full px-3 py-2 border rounded-lg" />
+            {profilePicture && <p className="text-xs text-green-600 mt-1">✓ {profilePicture.name}</p>}
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">Identity File</label>
-            <input name="identityFile" type="file" accept="image/*,.pdf" onChange={handleChange} required className="w-full px-3 py-2 border rounded-lg" />
+            <label className="block text-xs font-bold text-slate-400 mb-1">Fichier d'identité *</label>
+            <input name="identityFile" type="file" accept="image/*,.pdf" onChange={handleFileChange} required className="w-full px-3 py-2 border rounded-lg" />
+            {identityFile && <p className="text-xs text-green-600 mt-1">✓ {identityFile.name}</p>}
           </div>
         </div>
         <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-lg mt-4">
-          {loading ? 'Adding...' : 'Add Client'}
+          {loading ? 'Ajout en cours...' : 'Ajouter le client'}
         </button>
       </form>
     </div>

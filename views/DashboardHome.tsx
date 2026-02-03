@@ -48,8 +48,8 @@ const DashboardHome: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Dashboard Overview</h1>
-        <p className="text-slate-500 text-sm mt-1">Welcome back. Here is what's happening today.</p>
+        <h1 className="text-2xl font-bold text-slate-900">Dashboard de gestion des clients</h1>
+        <p className="text-slate-500 text-sm mt-1">Bienvenue. Voici un aperçu de votre activité.</p>
       </div>
 
       {/* Stats Grid */}

@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck, User, Mail, Phone, Briefcase, Lock, Check } from 'lucide-react';
 import { View } from '../types';
+import { AuthService } from '../src/services/auth.service';
 
 interface RegisterProps {
   onRegister: () => void;
@@ -10,13 +11,15 @@ interface RegisterProps {
 
 const Register: React.FC<RegisterProps> = ({ onRegister, onNavigate }) => {
   const [formData, setFormData] = useState({
-    name: '',
+    firstName: '',
+    lastName: '',
     email: '',
-    phone: '',
-    role: 'Agent',
+    role: 'ROLE_ADMIN',
     password: '',
     confirmPassword: ''
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const getPasswordStrength = () => {
     if (!formData.password) return 0;
@@ -32,9 +35,30 @@ const Register: React.FC<RegisterProps> = ({ onRegister, onNavigate }) => {
   const strengthColors = ['bg-slate-200', 'bg-rose-500', 'bg-amber-500', 'bg-blue-500', 'bg-emerald-500'];
   const strengthLabels = ['Weak', 'Weak', 'Fair', 'Good', 'Strong'];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onRegister();
+    
+    if (formData.password !== formData.confirmPassword) {
+      setError('Les mots de passe ne correspondent pas');
+      return;
+    }
+    
+    setLoading(true);
+    setError(null);
+    try {
+      await AuthService.register({
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        password: formData.password,
+        roles: [formData.role]
+      });
+      onRegister();
+    } catch (e: any) {
+      setError(e?.response?.data?.error || 'Erreur lors de la création du compte');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -50,23 +74,44 @@ const Register: React.FC<RegisterProps> = ({ onRegister, onNavigate }) => {
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xl p-8">
           <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="text-xs text-rose-600 font-semibold bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">
+                {error}
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Full Name</label>
+              <div>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Prénom</label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <input 
                     type="text" required
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 outline-none transition-all"
-                    placeholder="John Doe"
-                    value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
+                    placeholder="John"
+                    value={formData.firstName}
+                    onChange={(e) => setFormData({...formData, firstName: e.target.value})}
+                    disabled={loading}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Work Email</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Nom</label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input 
+                    type="text" required
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 outline-none transition-all"
+                    placeholder="Doe"
+                    value={formData.lastName}
+                    onChange={(e) => setFormData({...formData, lastName: e.target.value})}
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Email professionnel</label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <input 
@@ -75,21 +120,23 @@ const Register: React.FC<RegisterProps> = ({ onRegister, onNavigate }) => {
                     placeholder="j.doe@travel.com"
                     value={formData.email}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
+                    disabled={loading}
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Role</label>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Rôle</label>
                 <div className="relative">
                   <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <select 
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 outline-none transition-all appearance-none cursor-pointer"
                     value={formData.role}
                     onChange={(e) => setFormData({...formData, role: e.target.value})}
+                    disabled={loading}
                   >
-                    <option>Agent</option>
-                    <option>Admin</option>
+                    <option value="ROLE_ADMIN">Admin</option>
+                    <option value="ROLE_SUPER_ADMIN">Super Admin</option>
                   </select>
                 </div>
               </div>
@@ -104,8 +151,7 @@ const Register: React.FC<RegisterProps> = ({ onRegister, onNavigate }) => {
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 outline-none transition-all"
                   placeholder="••••••••"
                   value={formData.password}
-                  onChange={(e) => setFormData({...formData, password: e.target.value})}
-                />
+                  onChange={(e) => setFormData({...formData, password: e.target.value})}                    disabled={loading}                />
               </div>
               {/* Strength Indicator */}
               <div className="mt-3 flex items-center gap-2">
@@ -119,13 +165,14 @@ const Register: React.FC<RegisterProps> = ({ onRegister, onNavigate }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Confirm Password</label>
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Confirmer le mot de passe</label>
               <input 
                 type="password" required
                 className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 outline-none transition-all"
                 placeholder="••••••••"
                 value={formData.confirmPassword}
                 onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
+                disabled={loading}
               />
             </div>
 
@@ -138,9 +185,10 @@ const Register: React.FC<RegisterProps> = ({ onRegister, onNavigate }) => {
 
             <button 
               type="submit"
-              className="w-full bg-slate-900 hover:bg-black text-white font-semibold py-3 rounded-xl shadow-lg transition-all mt-4"
+              disabled={loading}
+              className="w-full bg-slate-900 hover:bg-black text-white font-semibold py-3 rounded-xl shadow-lg transition-all mt-4 disabled:opacity-60"
             >
-              Create Account
+              {loading ? 'Création en cours...' : 'Créer le compte'}
             </button>
           </form>
 

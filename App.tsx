@@ -13,7 +13,8 @@ import {
   Menu,
   X,
   LogOut,
-  User
+  User,
+  ChevronLeft
 } from 'lucide-react';
 import { View, AuthUser } from './types';
 import { UserService } from './src/services/user.service';
@@ -29,15 +30,16 @@ const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<View>(View.Login);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
 
   const navigation = [
-    { id: View.Dashboard, label: 'Dashboard', icon: LayoutDashboard },
+    { id: View.Dashboard, label: 'Tableau de bord', icon: LayoutDashboard },
     { id: View.Clients, label: 'Clients', icon: Users },
-    { id: View.Verifications, label: 'Verifications', icon: ShieldCheck },
+    { id: View.Verifications, label: 'Vérifications', icon: ShieldCheck },
     { id: View.Documents, label: 'Documents', icon: FileText },
-    { id: View.Reports, label: 'Reports', icon: BarChart3 },
-    { id: View.Settings, label: 'Settings', icon: Settings },
+    { id: View.Reports, label: 'Rapports', icon: BarChart3 },
+    { id: View.Settings, label: 'Paramètres', icon: Settings },
   ];
 
   const handleLogin = async () => {
@@ -89,8 +91,8 @@ const App: React.FC = () => {
         return (
           <div className="flex flex-col items-center justify-center h-full text-slate-400 py-20">
             <BarChart3 className="w-16 h-16 opacity-20 mb-4" />
-            <h2 className="text-xl font-semibold">Under Construction</h2>
-            <p className="text-sm">This module is part of the next release.</p>
+            <h2 className="text-xl font-semibold">En construction</h2>
+            <p className="text-sm">Ce module fera partie de la prochaine version.</p>
           </div>
         );
     }
@@ -104,7 +106,7 @@ const App: React.FC = () => {
     <div className="min-h-screen flex bg-[#F9FAFB] text-slate-900">
       
       {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 transition-transform duration-300 transform lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} border-r border-slate-800`}>
+      <aside className={`fixed inset-y-0 left-0 z-50 bg-slate-900 transition-all duration-300 transform lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} ${isCollapsed ? 'w-20' : 'w-64'} border-r border-slate-800`}>
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="p-6 flex items-center justify-between">
@@ -112,10 +114,17 @@ const App: React.FC = () => {
               <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30">
                 <ShieldCheck className="w-5 h-5 text-white" />
               </div>
-              <span className="text-xl font-bold text-white tracking-tight">VerifAI</span>
+              {!isCollapsed && <span className="text-xl font-bold text-white tracking-tight">VerifAI</span>}
             </div>
             <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-white">
               <X className="w-6 h-6" />
+            </button>
+            <button 
+              onClick={() => setIsCollapsed(!isCollapsed)} 
+              className="hidden lg:block text-slate-400 hover:text-white hover:bg-slate-800 p-1.5 rounded-md transition-all"
+              title={isCollapsed ? 'Étendre' : 'Réduire'}
+            >
+              <ChevronLeft className={`w-5 h-5 transition-transform duration-300 ${isCollapsed ? 'rotate-180' : ''}`} />
             </button>
           </div>
 
@@ -128,34 +137,50 @@ const App: React.FC = () => {
                   setCurrentView(item.id);
                   if (window.innerWidth < 1024) setIsSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                className={`w-full flex items-center gap-3 rounded-lg text-sm font-medium transition-all ${
+                  isCollapsed ? 'justify-center px-4 py-2.5' : 'px-4 py-2.5'
+                } ${
                   currentView === item.id 
                     ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
                     : 'text-slate-400 hover:text-white hover:bg-slate-800'
                 }`}
+                title={isCollapsed ? item.label : ''}
               >
                 <item.icon className="w-5 h-5" />
-                {item.label}
+                {!isCollapsed && item.label}
               </button>
             ))}
           </nav>
 
           {/* User Bottom Section */}
           <div className="p-4 border-t border-slate-800">
-            <div className="bg-slate-800/50 rounded-xl p-3 flex items-center gap-3">
-              <img src={user?.avatar} alt="" className="w-9 h-9 rounded-full bg-slate-700 object-cover" />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-white truncate">{user?.name}</p>
-                <p className="text-[10px] text-slate-400 truncate">{user?.role}</p>
+            {isCollapsed ? (
+              <div className="flex flex-col items-center gap-2">
+                <img src={user?.avatar} alt="" className="w-9 h-9 rounded-full bg-slate-700 object-cover" title={user?.name || ''} />
+                <button 
+                  onClick={handleLogout}
+                  className="text-slate-500 hover:text-rose-400 transition-colors p-1"
+                  title="Déconnexion"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
               </div>
-              <button 
-                onClick={handleLogout}
-                className="text-slate-500 hover:text-rose-400 transition-colors"
-                title="Sign out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
+            ) : (
+              <div className="bg-slate-800/50 rounded-xl p-3 flex items-center gap-3">
+                <img src={user?.avatar} alt="" className="w-9 h-9 rounded-full bg-slate-700 object-cover" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-bold text-white truncate">{user?.name}</p>
+                  <p className="text-[10px] text-slate-400 truncate">{user?.role}</p>
+                </div>
+                <button 
+                  onClick={handleLogout}
+                  className="text-slate-500 hover:text-rose-400 transition-colors"
+                  title="Déconnexion"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </aside>
@@ -169,7 +194,7 @@ const App: React.FC = () => {
       )}
 
       {/* Main Content Area */}
-      <main className={`flex-1 transition-all duration-300 lg:ml-64`}>
+      <main className={`flex-1 transition-all duration-300 ${isCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
         {/* Top Navbar */}
         <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200">
           <div className="px-4 lg:px-8 h-16 flex items-center justify-between">
@@ -181,7 +206,7 @@ const App: React.FC = () => {
                 <Search className="w-4 h-4 text-slate-400" />
                 <input 
                   type="text" 
-                  placeholder="Global search..." 
+                  placeholder="Recherche globale..." 
                   className="bg-transparent border-none outline-none text-xs w-64 placeholder:text-slate-400"
                 />
                 <span className="text-[10px] font-bold text-slate-300 bg-white border border-slate-100 px-1 py-0.5 rounded">⌘K</span>
