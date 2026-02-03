@@ -1,31 +1,34 @@
 
 export type ClientStatus = 'Verified' | 'Pending' | 'Rejected';
 
-export interface FileProof {
+export type IdentityType = 'passport' | 'national_id' | 'driver_license' | 'voter_card' | 'other';
+
+export interface IdentityProof {
 	id: number;
-	type: string;
+	identityType: IdentityType;
 	filePath: string;
-	status: string;
-	downloadCount?: number;
+	downloadCount: number;
 }
 
 export interface Client {
-	id: string;
+	id: number | string;
 	name: string;
-	firstName?: string;
-	lastName?: string;
+	firstName: string;
+	lastName: string;
 	email: string;
 	phone: string;
-	address: string;
-	avatar: string;
-	profilePicturePath?: string | FileProof;
-	identityProofs?: FileProof[];
-	status: ClientStatus;
-	createdDate: string;
-	createdAt?: string;
-	referenceNumber: string;
-	documentType: string;
-	documentUrl: string | FileProof;
-	documentSize: string;
-	uploadDate: string;
+	adresse: string;
+	profilePicturePath: string | null;
+	identityProofs: IdentityProof[];
+	createdAt: string;
+	// Legacy fields for backwards compatibility
+	address?: string;
+	avatar?: string;
+	status?: ClientStatus;
+	createdDate?: string;
+	referenceNumber?: string;
+	documentType?: string;
+	documentUrl?: string;
+	documentSize?: string;
+	uploadDate?: string;
 }

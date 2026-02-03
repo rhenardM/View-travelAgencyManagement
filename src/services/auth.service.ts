@@ -25,7 +25,7 @@ export const AuthService = {
 	},
 
 	async register(payload: RegisterPayload) {
-		const { data } = await api.post('/users/', payload);
+		const { data } = await api.post('/register', payload);
 		return data;
 	},
 

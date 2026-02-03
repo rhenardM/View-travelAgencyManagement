@@ -6,13 +6,20 @@ export function useClients() {
 	const [clients, setClients] = useState<Client[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [pagination, setPagination] = useState({
+		page: 1,
+		limit: 10,
+		total: 0,
+		totalPages: 0
+	});
 
-	const fetchClients = async () => {
+	const fetchClients = async (page: number = 1, limit: number = 10) => {
 		setLoading(true);
 		setError(null);
 		try {
-			const data = await ClientService.list();
-			setClients(data);
+			const response = await ClientService.list(page, limit);
+			setClients(response.data);
+			setPagination(response.pagination);
 		} catch (e: any) {
 			setError(e?.response?.data?.error || 'Erreur lors du chargement des clients');
 		} finally {
@@ -64,5 +71,5 @@ export function useClients() {
 		}
 	};
 
-	return { clients, loading, error, fetchClients, createClient, updateClient, deleteClient };
+	return { clients, loading, error, pagination, fetchClients, createClient, updateClient, deleteClient };
 }

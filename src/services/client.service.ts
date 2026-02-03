@@ -1,5 +1,5 @@
 import api from './api/api';
-import { Client } from '../types/client';
+import { Client, IdentityType } from '../types/client';
 
 export interface ClientCreatePayload {
 	name: string;
@@ -8,17 +8,27 @@ export interface ClientCreatePayload {
 	phone: string;
 	email: string;
 	adresse: string;
-	identityType: string;
+	identityType?: IdentityType;
 	profilePicture?: File | null;
-	identityFile: File;
+	identityFile?: File | null;
 }
 
 export interface ClientUpdatePayload extends Partial<ClientCreatePayload> {}
 
+export interface ClientsPaginatedResponse {
+	data: Client[];
+	pagination: {
+		page: number;
+		limit: number;
+		total: number;
+		totalPages: number;
+	};
+}
+
 export const ClientService = {
-	// Lister les clients
-	async list(): Promise<Client[]> {
-		const { data } = await api.get('/clients/');
+	// Lister les clients avec pagination
+	async list(page: number = 1, limit: number = 10): Promise<ClientsPaginatedResponse> {
+		const { data } = await api.get(`/clients?page=${page}&limit=${limit}`);
 		return data;
 	},
 
@@ -26,6 +36,15 @@ export const ClientService = {
 	async get(id: string | number): Promise<Client> {
 		const { data } = await api.get(`/clients/${id}`);
 		return data;
+	},
+
+	// Télécharger un document d'identité
+	async downloadIdentityProof(clientId: number | string, proofId: number): Promise<Blob> {
+		const response = await api.get(
+			`/clients/${clientId}/identity-proofs/${proofId}/download`,
+			{ responseType: 'blob' }
+		);
+		return response.data;
 	},
 
 	// Créer un client (multipart/form-data)
@@ -44,7 +63,7 @@ export const ClientService = {
 				}
 			}
 		});
-		const { data } = await api.post('/clients/', formData, {
+		const { data } = await api.post('/clients', formData, {
 			headers: { 'Content-Type': 'multipart/form-data' },
 		});
 		return data;

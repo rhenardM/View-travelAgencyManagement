@@ -21,12 +21,14 @@ const ClientsList: React.FC<ClientsListProps> = ({ onViewClient }) => {
   const [showEditForm, setShowEditForm] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const { clients, loading, error, fetchClients } = useClients();
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+  const { clients, loading, error, pagination, fetchClients } = useClients();
 
   useEffect(() => {
-    fetchClients();
+    fetchClients(currentPage, itemsPerPage);
     // eslint-disable-next-line
-  }, []);
+  }, [currentPage, itemsPerPage]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -58,7 +60,11 @@ const ClientsList: React.FC<ClientsListProps> = ({ onViewClient }) => {
   const handleEditSuccess = () => {
     setShowEditForm(false);
     setEditingClient(null);
-    fetchClients();
+    fetchClients(currentPage, itemsPerPage);
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setCurrentPage(newPage);
   };
 
   return (
@@ -81,7 +87,7 @@ const ClientsList: React.FC<ClientsListProps> = ({ onViewClient }) => {
 
       {showAddForm && (
         <AddClientForm 
-          onSuccess={() => { setShowAddForm(false); fetchClients(); }}
+          onSuccess={() => { setShowAddForm(false); fetchClients(currentPage, itemsPerPage); }}
           onCancel={() => setShowAddForm(false)}
         />
       )}
@@ -157,7 +163,7 @@ const ClientsList: React.FC<ClientsListProps> = ({ onViewClient }) => {
                     <span className="text-sm text-slate-700 truncate block" title={client.email}>{client.email}</span>
                   </td>
                   <td className="px-6 py-4">
-                    <span className="text-sm text-slate-600 truncate block" title={client.address || '-'}>{client.address || '-'}</span>
+                    <span className="text-sm text-slate-600 truncate block" title={client.adresse || '-'}>{client.adresse || client.address || '-'}</span>
                   </td>
                   <td className="px-6 py-4">
                     <span className="text-xs text-slate-600 whitespace-nowrap">{formatDateFr(client.createdAt || client.createdDate)}</span>
@@ -210,17 +216,36 @@ const ClientsList: React.FC<ClientsListProps> = ({ onViewClient }) => {
         {/* Pagination */}
         <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-slate-50/30">
           <p className="text-xs text-slate-500 font-medium">
-            Affichage de <span className="text-slate-900 font-semibold">{filteredClients.length}</span> sur <span className="text-slate-900 font-semibold">{clients.length}</span> clients
+            Affichage de <span className="text-slate-900 font-semibold">{clients.length}</span> sur <span className="text-slate-900 font-semibold">{pagination.total}</span> clients
           </p>
           <div className="flex items-center gap-2">
-            <button className="p-1 text-slate-400 hover:text-slate-600 disabled:opacity-30" disabled>
+            <button 
+              onClick={() => handlePageChange(currentPage - 1)}
+              className="p-1 text-slate-400 hover:text-slate-600 disabled:opacity-30 disabled:cursor-not-allowed" 
+              disabled={currentPage <= 1}
+            >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-1">
-              <button className="w-8 h-8 rounded-md bg-blue-600 text-white text-xs font-bold">1</button>
-              <button className="w-8 h-8 rounded-md text-slate-600 hover:bg-slate-100 text-xs font-bold transition-colors">2</button>
+              {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((page) => (
+                <button 
+                  key={page}
+                  onClick={() => handlePageChange(page)}
+                  className={`w-8 h-8 rounded-md text-xs font-bold transition-colors ${
+                    page === currentPage 
+                      ? 'bg-blue-600 text-white' 
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
             </div>
-            <button className="p-1 text-slate-400 hover:text-slate-600">
+            <button 
+              onClick={() => handlePageChange(currentPage + 1)}
+              className="p-1 text-slate-400 hover:text-slate-600 disabled:opacity-30 disabled:cursor-not-allowed"
+              disabled={currentPage >= pagination.totalPages}
+            >
               <ChevronRight className="w-5 h-5" />
             </button>
           </div>

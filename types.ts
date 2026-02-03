@@ -8,7 +8,8 @@ export enum View {
   Documents = 'documents',
   Reports = 'reports',
   Settings = 'settings',
-  ClientDetail = 'client_detail'
+  ClientDetail = 'client_detail',
+  UserProfile = 'user_profile'
 }
 
 export type ClientStatus = 'Verified' | 'Pending' | 'Rejected';

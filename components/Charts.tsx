@@ -6,8 +6,17 @@ import {
 } from 'recharts';
 import { chartData, distributionData } from '../mockData';
 
-export const GrowthChart: React.FC<{ data: { name: string; value: number }[] }> = ({ data }) => (
-  <div className="h-[300px] w-full mt-4">
+export const GrowthChart: React.FC<{ data: { name: string; value: number }[] }> = ({ data }) => {
+  // Si pas de données, afficher un message
+  if (!data || data.length === 0) {
+    return (
+      <div className="h-full w-full flex items-center justify-center text-slate-400">
+        <p className="text-sm">Aucune donnée disponible</p>
+      </div>
+    );
+  }
+
+  return (
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={data}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
@@ -40,8 +49,8 @@ export const GrowthChart: React.FC<{ data: { name: string; value: number }[] }> 
         />
       </LineChart>
     </ResponsiveContainer>
-  </div>
-);
+  );
+};
 
 export const DistributionDonut: React.FC = () => (
   <div className="h-[300px] w-full mt-4">

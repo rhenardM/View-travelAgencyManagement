@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, CheckCircle, XCircle, MessageSquare, Maximize2, FileText, Calendar, HardDrive, Edit2, Download } from 'lucide-react';
 import { Client } from '../types';
@@ -6,6 +5,7 @@ import { ClientService } from '../src/services/client.service';
 import StatusBadge from '../components/StatusBadge';
 import { getImageUrl } from '../src/utils/imageHelper';
 import { formatDateFr } from '../src/utils/dateHelper';
+import { downloadIdentityDocument } from '../src/utils/downloadHelper';
 import ImageViewer from '../components/ImageViewer';
 import EditClientForm from '../components/EditClientForm';
 
@@ -23,7 +23,7 @@ const ClientDetail: React.FC<ClientDetailProps> = ({ clientId, onBack }) => {
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
   const [viewingImage, setViewingImage] = useState<string | null>(null);
   const [showEditForm, setShowEditForm] = useState(false);
-  const [downloadCount, setDownloadCount] = useState(0);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -31,10 +31,6 @@ const ClientDetail: React.FC<ClientDetailProps> = ({ clientId, onBack }) => {
     ClientService.get(clientId)
       .then(data => {
         setClient(data);
-        // Charger le compteur de téléchargements depuis le premier document d'identité
-        if (data.identityProofs && data.identityProofs.length > 0) {
-          setDownloadCount(data.identityProofs[0].downloadCount || 0);
-        }
       })
       .catch(e => setError(e?.response?.data?.error || 'Erreur lors du chargement du client'))
       .finally(() => setLoading(false));
@@ -68,6 +64,59 @@ const ClientDetail: React.FC<ClientDetailProps> = ({ clientId, onBack }) => {
     ClientService.get(clientId)
       .then(setClient)
       .catch(e => setError(e?.response?.data?.error || 'Erreur lors du chargement du client'));
+  };
+
+  const handleDeleteClient = async () => {
+    if (!client) return;
+    
+    if (!confirm(`Êtes-vous sûr de vouloir supprimer le client "${client.name}" ?
+
+Cette action est irréversible.`)) {
+      return;
+    }
+    
+    setLoading(true);
+    setError(null);
+    try {
+      await ClientService.remove(client.id);
+      alert('Client supprimé avec succès');
+      onBack();
+    } catch (error: any) {
+      console.error('Delete error:', error);
+      setError(error?.response?.data?.error || 'Erreur lors de la suppression');
+      alert(`Erreur de suppression:\n\n${error?.response?.data?.error || 'Erreur inconnue'}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDownloadDocument = async () => {
+    if (!identityDocument || !client) return;
+    
+    setIsDownloading(true);
+    setError(null);
+    try {
+      console.log('Downloading document:', {
+        clientId: client.id,
+        proofId: identityDocument.id,
+        identityType: identityDocument.identityType
+      });
+      
+      await downloadIdentityDocument(
+        client.id,
+        identityDocument.id,
+        `${client.name}_${identityDocument.identityType}.pdf`
+      );
+      // Recharger le client pour mettre à jour le compteur
+      const updatedClient = await ClientService.get(clientId);
+      setClient(updatedClient);
+    } catch (error: any) {
+      console.error('Download error:', error);
+      setError(error.message || 'Erreur lors du téléchargement');
+      alert(`Erreur de téléchargement:\n\n${error.message}\n\nVérifiez que le document existe sur le serveur.`);
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -125,7 +174,7 @@ const ClientDetail: React.FC<ClientDetailProps> = ({ clientId, onBack }) => {
               </div>
               <div>
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Adresse</label>
-                <p className="text-xs text-slate-700 font-medium">{client.address || '-'}</p>
+                <p className="text-xs text-slate-700 font-medium">{client.adresse || client.address || '-'}</p>
               </div>
               <div>
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Créé le</label>
@@ -148,11 +197,11 @@ const ClientDetail: React.FC<ClientDetailProps> = ({ clientId, onBack }) => {
               </div>
               <div>
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Adresse physique</label>
-                <p className="text-sm text-slate-700 font-medium leading-relaxed">{client.address}</p>
+                <p className="text-sm text-slate-700 font-medium leading-relaxed">{client.adresse || client.address}</p>
               </div>
               <div className="pt-4 border-t border-slate-100 flex justify-between items-center">
                 <span className="text-xs text-slate-500">Membre depuis</span>
-                <span className="text-xs font-semibold text-slate-700">{formatDateFr(client.createdDate)}</span>
+                <span className="text-xs font-semibold text-slate-700">{formatDateFr(client.createdAt || client.createdDate)}</span>
               </div>
             </div>
           </div>
@@ -184,9 +233,13 @@ const ClientDetail: React.FC<ClientDetailProps> = ({ clientId, onBack }) => {
                   <CheckCircle className="w-3.5 h-3.5" />
                   Approuver
                 </button>
-                <button className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-md border border-rose-100 transition-colors">
+                <button 
+                  onClick={handleDeleteClient}
+                  disabled={loading}
+                  className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-md border border-rose-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
                   <XCircle className="w-3.5 h-3.5" />
-                  Rejeter
+                  Supprimer le client
                 </button>
               </div>
             </div>
@@ -222,7 +275,9 @@ const ClientDetail: React.FC<ClientDetailProps> = ({ clientId, onBack }) => {
                   </div>
                   <div>
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Type de document</p>
-                    <p className="text-sm font-semibold text-slate-900">{identityDocument?.type || client.documentType || '-'}</p>
+                    <p className="text-sm font-semibold text-slate-900 capitalize">
+                      {identityDocument?.identityType?.replace('_', ' ') || client?.documentType || '-'}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -249,10 +304,23 @@ const ClientDetail: React.FC<ClientDetailProps> = ({ clientId, onBack }) => {
                   </div>
                   <div>
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Téléchargements</p>
-                    <p className="text-sm font-semibold text-slate-900">{downloadCount} fois</p>
+                    <p className="text-sm font-semibold text-slate-900">{identityDocument?.downloadCount || 0} fois</p>
                   </div>
                 </div>
               </div>
+
+              {identityDocument && (
+                <div className="mt-6">
+                  <button 
+                    onClick={handleDownloadDocument}
+                    disabled={isDownloading}
+                    className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white px-4 py-3 rounded-lg text-sm font-medium transition-colors shadow-sm"
+                  >
+                    <Download className="w-4 h-4" />
+                    {isDownloading ? 'Téléchargement...' : 'Télécharger le document d\'identité'}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -289,7 +357,6 @@ const ClientDetail: React.FC<ClientDetailProps> = ({ clientId, onBack }) => {
           imageUrl={viewingImage} 
           alt="Identity Document" 
           onClose={() => setImageViewerOpen(false)}
-          onDownload={() => setDownloadCount(prev => prev + 1)}
         />
       )}
     </div>
