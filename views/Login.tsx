@@ -36,15 +36,15 @@ const Login: React.FC<LoginProps> = ({ onLogin, onNavigate }) => {
           <div className="inline-flex items-center justify-center w-14 h-14 bg-blue-600 rounded-2xl shadow-xl shadow-blue-500/20 mb-4">
             <ShieldCheck className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Agency Portal</h1>
-          <p className="text-slate-500 text-sm mt-2">Sign in to manage your travel clients</p>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Portail Agence</h1>
+          <p className="text-slate-500 text-sm mt-2">Connectez-vous pour gérer vos clients de voyage</p>
         </div>
 
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/50 p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Email or Phone Number</label>
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Email ou numéro de téléphone</label>
               <div className="relative group">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
                 <input 
@@ -83,10 +83,10 @@ const Login: React.FC<LoginProps> = ({ onLogin, onNavigate }) => {
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer group">
-                <input type="checkbox" className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
-                <span className="text-xs text-slate-500 group-hover:text-slate-700 transition-colors">Remember me</span>
+                {/* <input type="checkbox" className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" /> */}
+                {/* <span className="text-xs text-slate-500 group-hover:text-slate-700 transition-colors">Se souvenir de moi</span> */}
               </label>
-              <a href="#" className="text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors">Forgot password?</a>
+              <a href="#" className="text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors">Mot de passe oublié ?</a>
             </div>
 
             <button 
@@ -94,26 +94,14 @@ const Login: React.FC<LoginProps> = ({ onLogin, onNavigate }) => {
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-2 group disabled:opacity-60"
               disabled={loading}
             >
-              {loading ? 'Connexion...' : (<><span>Sign In</span><ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></>)}
+              {loading ? 'Connexion...' : (<><span>Se connecter</span><ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></>)}
             </button>
           </form>
-
-          <div className="mt-8 pt-6 border-t border-slate-100 text-center">
-            <p className="text-sm text-slate-500">
-              New to the platform?{' '}
-              <button 
-                onClick={() => onNavigate(View.Register)}
-                className="font-bold text-slate-900 hover:text-blue-600 transition-colors"
-              >
-                Create an account
-              </button>
-            </p>
-          </div>
         </div>
 
         <p className="text-center mt-8 text-xs text-slate-400">
-          &copy; 2026 VerifAI Travel Systems. All rights reserved. <br/>
-          Secure Internal Access Only.
+          &copy; 2026 Rhenard Munongo. Tous droits réservés. <br/>
+          Accès interne sécurisé uniquement.
         </p>
       </div>
     </div>
