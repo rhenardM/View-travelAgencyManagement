@@ -206,7 +206,7 @@ Cette action est irréversible.`)) {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+         {/* <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
             <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-blue-600" />
               Notes internes
@@ -220,7 +220,7 @@ Cette action est irréversible.`)) {
             <button className="w-full mt-3 bg-slate-900 text-white py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition-colors">
               Enregistrer la note
             </button>
-          </div>
+          </div>*/}
         </div>
 
         {/* Right Panel: Identity Verification */}
@@ -325,7 +325,7 @@ Cette action est irréversible.`)) {
           </div>
 
           {/* Action Log Card */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          {/* <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
             <h3 className="font-bold text-slate-900 mb-6">Historique de vérification</h3>
             <div className="space-y-6 relative before:absolute before:left-2 before:top-2 before:bottom-2 before:w-px before:bg-slate-100">
               <div className="relative pl-8">
@@ -339,7 +339,7 @@ Cette action est irréversible.`)) {
                 <p className="text-xs text-slate-500 mt-0.5">{formatDateFr(client.createdDate)} • Portail d'inscription</p>
               </div>
             </div>
-          </div>
+          </div> */}
         </div>
 
       </div>
